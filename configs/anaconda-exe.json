@@ -1,0 +1,14 @@
+{
+    "DisplayName": "Anaconda3 2025.12",
+    "NetworkSharePath": "\\\\SMB\\Shared\\",
+    "InstallerFilename": "Anaconda3-2025.12-1-Windows-x86_64.exe",
+    "RemoteTempPath": "C:\\Temp",
+    "InstallPath": "C:\\ProgramData\\Anaconda3",
+    "SilentArgs": "/S /AddToPath=1 /RegisterPython=0 /D={{InstallPath}}",
+    "VerifyPath": "Scripts\\conda.exe",
+    "ExitCodes": {
+        "0": "Success",
+        "1": "Installation cancelled by user",
+        "2": "Installation aborted (disk space, permissions, path issues)"
+    }
+}

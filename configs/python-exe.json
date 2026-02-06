@@ -1,0 +1,15 @@
+{
+    "DisplayName": "Python 3.14.3",
+    "NetworkSharePath": "\\\\SMB\\Shared\\",
+    "InstallerFilename": "python-3.14.3-amd64.exe",
+    "RemoteTempPath": "C:\\Temp",
+    "InstallPath": "C:\\Program Files\\Python314",
+    "SilentArgs": "/quiet InstallAllUsers=1 PrependPath=1 TargetDir=\"{{InstallPath}}\"",
+    "VerifyPath": "python.exe",
+    "ExitCodes": {
+        "0": "Success",
+        "1": "General error",
+        "1602": "User cancelled",
+        "1603": "Fatal error during installation"
+    }
+}
