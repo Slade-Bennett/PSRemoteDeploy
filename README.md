@@ -8,13 +8,13 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Slade-Bennett/PSRemoteDeploy?labelColor=2b3034&color=174f96" alt="License"></a>
 </p>
 
-PSRemoteDeploy installs an `.exe` or `.msi` on a remote Windows machine with one command. It checks that the machine is reachable, copies the installer over, runs it silently and confirms that the software is there. Each piece of software is described in a small JSON file, so adding another one doesn't mean changing a script.
+PSRemoteDeploy installs an `.exe` or `.msi` on a remote Windows machine with one command. It checks that the machine is reachable, copies the installer over, runs it silently and confirms that the software is there. Each piece of software is described in a small JSON file, so adding another one doesn't mean changing the script.
 
 ## Quick start
 
 1. [**Download the ZIP**](https://github.com/Slade-Bennett/PSRemoteDeploy/archive/refs/heads/main.zip) and extract it, or clone the repository.
 
-2. Open PowerShell **as administrator** in that folder, then allow the scripts to run. The first line only affects the open window. The second is for files that came from the ZIP:
+2. Open PowerShell **as administrator** in that folder, then allow the script to run. The first line only affects the open window. The second is for files that came from the ZIP:
 
    ```powershell
    Set-ExecutionPolicy -Scope Process RemoteSigned
@@ -26,7 +26,7 @@ PSRemoteDeploy installs an `.exe` or `.msi` on a remote Windows machine with one
 4. Run it:
 
    ```powershell
-   .\Install-RemoteExe.ps1 -ComputerName SERVER01 -Config .\configs\python-exe.json
+   .\Install-RemoteSoftware.ps1 -ComputerName SERVER01 -Config .\configs\python-exe.json
    ```
 
 A successful run ends like this:
@@ -48,7 +48,7 @@ A successful run ends like this:
 | **Your account** | Administrator rights on the target, and read access to the share |
 | **Target machine** | WinRM turned on, and ping and administrative shares (such as `C$`) allowed through the firewall |
 
-The scripts connect as the account you are signed in with. There is no option to enter different credentials.
+The script connects as the account you are signed in with. There is no option to enter different credentials.
 
 > [!NOTE]
 > Use the computer's name, not its IP address. By default, PowerShell remoting only accepts an IP address if it is in your TrustedHosts list.
@@ -61,20 +61,15 @@ The scripts connect as the account you are signed in with. There is no option to
 | **Copy** | Copies the installer from the share to the target's temp folder and compares the file sizes |
 | **Install** | Runs the installer silently in a remote session |
 | **Verify** | Looks for a file that should exist after the install |
-| **Clean up** | Deletes the installer from the target |
+| **Clean up** | Deletes the installer from the target. If the connection was lost, it is left there because the install may still be running |
 
 If a check or the copy fails, it stops there and nothing is installed. Your machine does the copying, so the target doesn't need access to the share.
 
 ## Usage
 
-Use the script that matches the installer:
-
-| Installer | Script |
-|---|---|
-| `.exe` | `Install-RemoteExe.ps1` |
-| `.msi` | `Install-RemoteMsi.ps1` |
-
-Both take the same options:
+```powershell
+.\Install-RemoteSoftware.ps1 -ComputerName <name> -Config <path>
+```
 
 | Option | What it does |
 |---|---|
@@ -82,9 +77,11 @@ Both take the same options:
 | `-Config <path>` | The JSON file that describes the software |
 | `-Help` | Shows the help |
 
+The extension in `InstallerFilename` decides how the installer runs. An `.exe` is run directly, and an `.msi` is run with `msiexec /i`.
+
 ## Adding software
 
-Copy a file in `configs`, change the values and save it under a new name. All fields are required.
+Copy a file in `configs`, change the values and save it under a new name. All fields are required except `SuccessCodes`.
 
 | Field | What it sets |
 |---|---|
@@ -96,6 +93,9 @@ Copy a file in `configs`, change the values and save it under a new name. All fi
 | `SilentArgs` | Arguments for a silent install. `{{InstallPath}}` is replaced with the path above |
 | `VerifyPath` | A file to look for afterwards, relative to `InstallPath` |
 | `ExitCodes` | What the installer's exit codes mean, shown if it fails |
+| `SuccessCodes` | Optional. Other exit codes that mean success, such as `[3010]` |
+
+`0` always counts as success. For an `.msi`, so do `1641` and `3010`, which mean a reboot has started or is needed. Vendors choose their own codes for an `.exe`, so only list one in `SuccessCodes` if the vendor's documentation says it means success.
 
 JSON needs every backslash doubled, so `C:\Temp` is written as `C:\\Temp`.
 
@@ -158,25 +158,30 @@ The property that sets the folder varies. `INSTALLDIR` is common, but some packa
 </details>
 
 > [!WARNING]
-> The scripts never restart the target, but an installer can. For an `.msi`, include `/norestart` in `SilentArgs`, as in the example.
+> The script never restarts the target, but an installer can. For an `.msi`, include `/norestart` in `SilentArgs`, as in the example.
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| `0` | Installed. For an `.msi`, this includes installs that still need a reboot |
+| `0` | Installed. The output says if a reboot is needed |
 | `1` | Not run as administrator |
+| `2` | `-ComputerName` or `-Config` was left out |
 | `10` | The target didn't answer a ping |
 | `11` | The name could not be resolved |
 | `12` | WinRM is not available on the target |
+| `13` | The remote session could not be opened |
+| `20` | The temp folder could not be created |
 | `21` | The installer was not found on the share |
-| `22` | The copy failed, or the temp folder could not be created |
+| `22` | The copy failed |
 | `23` | The copied file is missing or has a different size |
-| `30` | `-ComputerName` or `-Config` was left out |
-| `31` | The config file is missing, is not valid JSON or lacks a field |
-| `113` | The remote session could not be opened |
-| `199` | The installer could not be started on the target |
-| Other codes above `100` | The installer's own exit code plus 100. For example, `1703` is installer error 1603 |
+| `30` | The config file was not found |
+| `31` | The config file is not valid. The output says why |
+| `40` | The installer could not be started on the target |
+| `41` | The connection was lost during the install, so the result is unknown |
+| `99` | Unexpected error |
+| Above `100` | The installer's own exit code plus 100. For example, `1703` is installer code 1603 |
+| Below `0` | The installer's own exit code, unchanged |
 
 > [!IMPORTANT]
 > A run also returns `0` when the installer succeeds but the `VerifyPath` file isn't found. The output then says **SUCCESS (unverified)**, so check for that if you automate this.
@@ -221,11 +226,28 @@ The installer reported success, but the file in `VerifyPath` wasn't there.
 </details>
 
 <details>
+<summary><b>The result is "UNKNOWN"</b></summary>
+
+<br>
+
+The connection dropped while the installer was running, usually because the target restarted. The install may have finished or may still be running.
+
+- Check for the software on the target before you try again.
+- Delete the leftover installer. The output shows where it is.
+- If an `.msi` caused the restart, add `/norestart` to `SilentArgs`.
+
+</details>
+
+<details>
 <summary><b>An .exe install fails with 3110 or 1741</b></summary>
 
 <br>
 
-These are installer codes 3010 and 1641, which mean the install worked and a reboot is needed or has started. Only the `.msi` script counts them as success.
+These are installer codes 3010 and 1641. They often mean that the install worked and a reboot is needed or has started. If the vendor's documentation confirms that, add them to the config:
+
+```json
+"SuccessCodes": [1641, 3010]
+```
 
 </details>
 
