@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   test:
+    name: ${{ matrix.shell == 'pwsh' && 'PowerShell 7' || 'Windows PowerShell 5.1' }}
     strategy:
       fail-fast: false
       matrix:
