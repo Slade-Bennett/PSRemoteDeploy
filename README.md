@@ -5,6 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/PowerShell-5.1%2B-174f96?labelColor=2b3034" alt="Requires PowerShell 5.1 or later">
   <img src="https://img.shields.io/badge/installers-.exe%20%7C%20.msi-174f96?labelColor=2b3034" alt="Works with .exe and .msi installers">
+  <a href="https://github.com/Slade-Bennett/PSRemoteDeploy/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Slade-Bennett/PSRemoteDeploy/tests.yml?branch=main&label=tests&labelColor=2b3034" alt="Tests status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Slade-Bennett/PSRemoteDeploy?labelColor=2b3034&color=174f96" alt="License"></a>
 </p>
 
@@ -250,6 +251,16 @@ These are installer codes 3010 and 1641. They often mean that the install worked
 ```
 
 </details>
+
+## Development
+
+The tests use stand-ins for the network, the remote machine and the installers, so they change nothing on your machine. Run them on Windows, as administrator, with [Pester 5](https://pester.dev):
+
+```powershell
+Invoke-Pester .\tests
+```
+
+GitHub Actions runs them on every push, in Windows PowerShell 5.1 and PowerShell 7.
 
 ## License
 
