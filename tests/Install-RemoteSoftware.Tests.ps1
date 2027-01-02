@@ -72,7 +72,7 @@ BeforeAll {
 AfterAll {
     'Test-Path', 'New-Item', 'Copy-Item', 'Get-Item', 'Remove-Item', 'Test-Connection', 'Test-WSMan', 'New-PSSession',
     'Remove-PSSession', 'Invoke-Command', 'Start-Process' | ForEach-Object {
-        Microsoft.PowerShell.Management\Remove-Item "function:global:$_" -ErrorAction SilentlyContinue
+        Microsoft.PowerShell.Management\Remove-Item "function:$_"
     }
     Remove-Variable T -Scope Global -ErrorAction SilentlyContinue
 }
